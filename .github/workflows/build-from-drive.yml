@@ -14,17 +14,30 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Descargar repositorio
       - name: Checkout workflow
         uses: actions/checkout@v4
 
+      # Instalar Python
       - name: Install Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # Instalar Arduino CLI
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      # Comprobar Arduino CLI
+      - name: Verify Arduino CLI
+        run: arduino-cli version
+
+      # Descargar proyecto desde Google Drive
       - name: Download project from Google Drive
         run: |
+          python -m pip install --upgrade pip
           python -m pip install gdown
+
           gdown "https://drive.google.com/uc?id=1NVzBf0mKpLYcmbBj_M_dNyzm5Jaj6n1h" -O "$RUNNER_TEMP/nova.zip"
 
           mkdir -p "$RUNNER_TEMP/nova-source"
@@ -33,19 +46,38 @@ jobs:
           SETUP=$(find "$RUNNER_TEMP/nova-source" -type f -path '*/scripts/setup.sh' -print -quit)
 
           if [ -z "$SETUP" ]; then
-            echo "No se encontró scripts/setup.sh"
+            echo "ERROR: No se encontró scripts/setup.sh"
             exit 1
           fi
 
           ROOT="$(dirname "$(dirname "$SETUP")")"
+
           echo "PROJECT_DIR=$ROOT" >> "$GITHUB_ENV"
 
+          echo "Proyecto encontrado en: $ROOT"
+
+      # Instalar herramientas ESP32
       - name: Install ESP32 toolchain
-        run: bash "$PROJECT_DIR/scripts/setup.sh"
+        run: |
+          chmod +x "$PROJECT_DIR/scripts/setup.sh"
+          bash "$PROJECT_DIR/scripts/setup.sh"
 
+      # Compilar firmware
       - name: Compile firmware
-        run: bash "$PROJECT_DIR/scripts/build.sh"
+        run: |
+          chmod +x "$PROJECT_DIR/scripts/build.sh"
+          bash "$PROJECT_DIR/scripts/build.sh"
 
+      # Comprobar archivos compilados
+      - name: Verify firmware
+        run: |
+          echo "Archivos generados:"
+          find "$PROJECT_DIR/build" -maxdepth 2 -type f
+
+          test -f "$PROJECT_DIR/build/nova-arcade-full.bin"
+          test -f "$PROJECT_DIR/build/nova-arcade-sd-card.zip"
+
+      # Subir firmware como artefacto
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
@@ -54,3 +86,5 @@ jobs:
             ${{ env.PROJECT_DIR }}/build/nova-arcade-full.bin
             ${{ env.PROJECT_DIR }}/build/nova-arcade-sd-card.zip
           if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
