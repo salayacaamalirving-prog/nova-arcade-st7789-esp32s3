@@ -38,7 +38,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install gdown
 
-          gdown "https://drive.google.com/uc?id=1NVzBf0mKpLYcmbBj_M_dNyzm5Jaj6n1h" -O "$RUNNER_TEMP/nova.zip"
+          gdown "https://drive.google.com/uc?id=1bqujpDI2jCY1pc6mM9UAAB5MImdb08si" -O "$RUNNER_TEMP/nova.zip"
 
           mkdir -p "$RUNNER_TEMP/nova-source"
           unzip -q "$RUNNER_TEMP/nova.zip" -d "$RUNNER_TEMP/nova-source"
